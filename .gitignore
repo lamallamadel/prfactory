@@ -13,6 +13,7 @@ coverage/
 *.log
 tmp/
 .tmp/
+.worktrees/
 
 # OS/editor
 .DS_Store
