@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "OpenPR",
+  "type": "object",
+  "properties": {
+    "repo": {
+      "type": "string"
+    },
+    "sourceBranch": {
+      "type": "string"
+    },
+    "targetBranch": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "body": {
+      "type": "string"
+    },
+    "labels": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "reviewers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "draft": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "repo",
+    "sourceBranch",
+    "targetBranch",
+    "title",
+    "body"
+  ],
+  "additionalProperties": false
+}

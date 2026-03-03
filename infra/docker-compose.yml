@@ -1,0 +1,184 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["core"]
+    environment:
+      - POSTGRES_USER=prf
+      - POSTGRES_PASSWORD=prf
+      - POSTGRES_DB=prf
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U prf"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    profiles: ["core"]
+    ports: ["6379:6379"]
+
+  control-plane:
+    profiles: ["core"]
+    build:
+      context: ..
+      dockerfile: services/control-plane/${PRF_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - PORT=8090
+      - PRF_DB_URL=postgres://prf:prf@postgres:5432/prf
+      - PRF_ORCH=http://orchestrator:8080
+      - PRF_POLICY=http://policy-gate:8081
+      - PRF_RATE_LIMIT_PER_MINUTE=${PRF_RATE_LIMIT_PER_MINUTE}
+      - PRF_REDIS_URL=redis://redis:6379
+      - PRF_GITHUB_WEBHOOK_SECRET=${PRF_GITHUB_WEBHOOK_SECRET}
+      - PRF_GITLAB_WEBHOOK_TOKEN=${PRF_GITLAB_WEBHOOK_TOKEN}
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - PRF_BILLING_SUCCESS_URL=${PRF_BILLING_SUCCESS_URL}
+      - PRF_BILLING_CANCEL_URL=${PRF_BILLING_CANCEL_URL}
+      - PRF_BILLING_RETURN_URL=${PRF_BILLING_RETURN_URL}
+      - PRF_JWT_SECRET=${PRF_JWT_SECRET}
+      - PRF_SESSION_TTL_MINUTES=${PRF_SESSION_TTL_MINUTES}
+    ports: ["8090:8090"]
+    depends_on: [postgres, redis, orchestrator, policy-gate]
+
+  orchestrator:
+    profiles: ["core"]
+    build:
+      context: ..
+      dockerfile: services/orchestrator/${PRF_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - PORT=8080
+      - PRF_DB_URL=postgres://prf:prf@postgres:5432/prf
+      - PRF_EVENT_SECRET=${PRF_EVENT_SECRET}
+      - PRF_POLICY=http://policy-gate:8081
+      - PRF_REDIS_URL=redis://redis:6379
+      - PRF_FIXER_URL=${PRF_FIXER_URL}
+    ports: ["8080:8080"]
+    depends_on: [redis, postgres, policy-gate]
+
+  policy-gate:
+    profiles: ["core"]
+    build:
+      context: ..
+      dockerfile: services/policy-gate/${PRF_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - PORT=8081
+      - PRF_DB_URL=postgres://prf:prf@postgres:5432/prf
+      - PRF_EVENT_SECRET=${PRF_EVENT_SECRET}
+      - PRF_ALLOWED_HOSTS=${PRF_ALLOWED_HOSTS}
+      - PRF_ALLOWED_REPOS=${PRF_ALLOWED_REPOS}
+      - PRF_GITLAB_BASE_HOST=${PRF_GITLAB_BASE_HOST}
+      - PRF_GITLAB_BASE_URL=${PRF_GITLAB_BASE_URL}
+      - PRF_JWT_SECRET=${PRF_JWT_SECRET}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      - AWS_REGION=${AWS_REGION}
+    ports: ["8081:8081"]
+    depends_on: [postgres, redis]
+
+  vcs-adapter:
+    profiles: ["core"]
+    build:
+      context: ..
+      dockerfile: services/vcs-adapter/${PRF_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - PORT=8082
+      - PRF_DB_URL=postgres://prf:prf@postgres:5432/prf
+      - PRF_GITHUB_TOKEN=${PRF_GITHUB_TOKEN}
+      - PRF_GITLAB_TOKEN=${PRF_GITLAB_TOKEN}
+      - PRF_ALLOWED_HOSTS=${PRF_ALLOWED_HOSTS}
+      - PRF_ALLOWED_REPOS=${PRF_ALLOWED_REPOS}
+      - PRF_GITLAB_BASE_HOST=${PRF_GITLAB_BASE_HOST}
+      - PRF_GITLAB_BASE_URL=${PRF_GITLAB_BASE_URL}
+      - PRF_GITHUB_APP_ID=${PRF_GITHUB_APP_ID}
+      - PRF_GITHUB_APP_INSTALLATION_ID=${PRF_GITHUB_APP_INSTALLATION_ID}
+      - PRF_GITHUB_APP_PRIVATE_KEY=${PRF_GITHUB_APP_PRIVATE_KEY}
+      - PRF_GITHUB_APP_PRIVATE_KEY_FILE=${PRF_GITHUB_APP_PRIVATE_KEY_FILE}
+      - PRF_GITLAB_OAUTH_CLIENT_ID=${PRF_GITLAB_OAUTH_CLIENT_ID}
+      - PRF_GITLAB_OAUTH_CLIENT_SECRET=${PRF_GITLAB_OAUTH_CLIENT_SECRET}
+      - PRF_GITLAB_OAUTH_REFRESH_TOKEN=${PRF_GITLAB_OAUTH_REFRESH_TOKEN}
+    ports: ["8082:8082"]
+    depends_on: [postgres]
+
+  executor-adapter:
+    profiles: ["core"]
+    build:
+      context: ..
+      dockerfile: services/executor-adapter/${PRF_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - PORT=8083
+      - PRF_POLICY=http://policy-gate:8081
+      - PRF_EVENT_SECRET=${PRF_EVENT_SECRET}
+      - PRF_ALLOWED_HOSTS=${PRF_ALLOWED_HOSTS}
+      - PRF_ALLOWED_REPOS=${PRF_ALLOWED_REPOS}
+      - PRF_GITLAB_BASE_HOST=${PRF_GITLAB_BASE_HOST}
+      - PRF_GITLAB_BASE_URL=${PRF_GITLAB_BASE_URL}
+      - PRF_EXEC_BACKEND=${PRF_EXEC_BACKEND:-k8s}
+      - PRF_K8S_NAMESPACE=${PRF_K8S_NAMESPACE}
+      - PRF_K8S_NAMESPACE_PREFIX=${PRF_K8S_NAMESPACE_PREFIX}
+    ports: ["8083:8083"]
+    depends_on: [policy-gate, redis]
+
+  worker:
+    profiles: ["core"]
+    build:
+      context: ..
+      dockerfile: services/worker/${PRF_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - PRF_ORCH=http://orchestrator:8080
+      - PRF_POLICY=http://policy-gate:8081
+      - PRF_EXECUTOR=http://executor-adapter:8083
+      - PRF_VCS=http://vcs-adapter:8082
+      - PRF_REDIS_URL=redis://redis:6379
+      - PRF_TENANT_CONCURRENCY=${PRF_TENANT_CONCURRENCY}
+    depends_on: [redis, postgres, orchestrator, policy-gate, executor-adapter, vcs-adapter]
+
+  webhook-worker:
+    profiles: ["core"]
+    build:
+      context: ..
+      dockerfile: services/webhook-worker/${PRF_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - PRF_DB_URL=postgres://prf:prf@postgres:5432/prf
+      - PRF_REDIS_URL=redis://redis:6379
+      - PRF_ORCH=http://orchestrator:8080
+      - PRF_DEFAULT_ZONE_ID=${PRF_DEFAULT_ZONE_ID}
+    depends_on: [postgres, redis, orchestrator]
+
+  billing-cron:
+    profiles: ["billing"]
+    build:
+      context: ..
+      dockerfile: services/billing-cron/${PRF_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - PRF_DB_URL=postgres://prf:prf@postgres:5432/prf
+      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
+      - PRF_BILLING_CRON_ENABLED=${PRF_BILLING_CRON_ENABLED}
+      - PRF_BILLING_CRON_HOUR_UTC=${PRF_BILLING_CRON_HOUR_UTC}
+    depends_on: [postgres]
+
+  prf-gitlab-runner:
+    profiles: ["runner"]
+    build:
+      context: ..
+      dockerfile: services/prf-gitlab-runner/${PRF_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - GITLAB_URL=${GITLAB_URL}
+      - GITLAB_RUNNER_TOKEN=${GITLAB_RUNNER_TOKEN}
+      - PRF_EXECUTOR=http://executor-adapter:8083
+      - PRF_TENANT_ID=${PRF_TENANT_ID}
+      - PRF_REDIS_URL=redis://redis:6379
+      - PRF_TENANT_CONCURRENCY=${PRF_TENANT_CONCURRENCY}
+      - POLL_INTERVAL_MS=2000
+    depends_on: [redis, executor-adapter]
+
+  ui:
+    profiles: ["core"]
+    build:
+      context: ..
+      dockerfile: apps/ui/${PRF_UI_DOCKERFILE_SUFFIX:-Dockerfile.dev}
+    environment:
+      - NEXT_PUBLIC_CP=${NEXT_PUBLIC_CP:-http://localhost:8090}
+    ports: ["3000:3000"]
+    depends_on: [control-plane]

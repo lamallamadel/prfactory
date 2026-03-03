@@ -1,0 +1,58 @@
+apiVersion: agentic.sdlc/v1
+kind: ZonePolicy
+metadata:
+  name: "pr-factory-default"
+  description: "Generate mergeable PRs with deterministic preflight and strict controls"
+identity:
+  sessionTTLMinutes: 30
+  branchPrefix: "agent/"
+  requireSignedCommits: true
+  requireAttestedRuns: true
+tooling:
+  allow:
+    - tool: "RepoRead"
+      rules:
+        maxBytesPerCall: 200000
+        denyPaths: ["infra/prod/**", "**/.env", "**/secrets/**"]
+    - tool: "RepoWrite"
+      rules:
+        allowedBranchPattern: "^agent/.*$"
+        denyPaths: ["infra/prod/**"]
+        maxPatchBytes: 500000
+    - tool: "RunGraph"
+      rules:
+        allowedTargets: ["build", "lint", "format", "unit", "docs", "sdk_dryrun", "sdk_changelog_check", "sdk_api_surface", "sdk_dts_diff", "sdk_api_extractor", "bundle_check"]
+        maxTimeoutMinutes: 90
+    - tool: "OpenPR"
+      rules:
+        targetBranches: ["main", "master", "develop", "release/*"]
+        enforceTemplate: true
+    - tool: "CommentPR"
+  deny:
+    - tool: "Deploy"
+    - tool: "SecretsRead"
+    - tool: "ProdWrite"
+    - tool: "ShellExec"
+budgets:
+  maxExecutorMinutes: 60
+  maxToolCalls: 80
+  maxIterations: 5
+  maxCommitsPerPR: 8
+changeControl:
+  requireHumanReview: true
+  requiredApprovals: 1
+  protectedBranchesReadOnly: true
+  allowWorkflowFileChanges: false
+dataHandling:
+  piiPolicy: "no-pii-ingestion"
+  logRetentionDays: 90
+audit:
+  witnessChain:
+    enabled: true
+    include:
+      - intentSpecHash
+      - planHash
+      - toolCallRecords
+      - executorRunHash
+      - commitHashes
+      - prLink

@@ -1,0 +1,27 @@
+apiVersion: agentic.sdlc/v1
+kind: Intent
+metadata:
+  id: "INT-2026-03-03-001"
+  title: "Add health check endpoint"
+  repo: "org/service-api"
+  vcs: "auto"
+  owner: "team-platform"
+  labels: ["feature"]
+  priority: "P2"
+  zone: "pr-factory-default"
+intent:
+  goal: "Add GET /healthz endpoint returning 200 and basic service metadata."
+  acceptanceCriteria:
+    - "GET /healthz returns 200"
+    - "Includes version/build info"
+    - "Unit tests included"
+    - "Docs updated"
+  stack:
+    language: "auto"
+  delivery:
+    definitionOfDone: ["Build passes", "Lint passes", "Unit tests pass"]
+risk:
+  changeType: "feature"
+budgets:
+  maxExecutorMinutes: 30
+  maxIterations: 3

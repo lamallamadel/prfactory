@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RepoWrite",
+  "type": "object",
+  "properties": {
+    "repo": {
+      "type": "string"
+    },
+    "baseRef": {
+      "type": "string"
+    },
+    "branch": {
+      "type": "string",
+      "pattern": "^agent/.*$"
+    },
+    "commitMessage": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "patch": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "repo",
+    "baseRef",
+    "branch",
+    "commitMessage",
+    "patch"
+  ],
+  "additionalProperties": false
+}

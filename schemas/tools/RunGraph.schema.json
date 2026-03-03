@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RunGraph",
+  "type": "object",
+  "properties": {
+    "repo": {
+      "type": "string"
+    },
+    "ref": {
+      "type": "string"
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "auto",
+        "node",
+        "python",
+        "go",
+        "java"
+      ]
+    },
+    "targets": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "build",
+          "lint",
+          "format",
+          "unit",
+          "docs",
+          "sdk_dryrun",
+          "bundle_check",
+          "sdk_changelog_check",
+          "sdk_api_surface",
+          "sdk_dts_diff",
+          "sdk_api_extractor"
+        ]
+      }
+    },
+    "env": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "timeoutMinutes": {
+      "type": "integer",
+      "maximum": 90
+    }
+  },
+  "required": [
+    "repo",
+    "ref",
+    "profile",
+    "targets"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,29 @@
+{
+  "name": "@prf/policy-gate",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@prf/contracts": "workspace:*",
+    "ajv": "^8.12.0",
+    "express": "^4.19.2",
+    "pino": "^9.0.0",
+    "pino-pretty": "^11.0.0",
+    "zod": "^3.23.8",
+    "minimatch": "^9.0.5",
+    "jsonwebtoken": "^9.0.2",
+    "uuid": "^10.0.0",
+    "@aws-sdk/client-s3": "^3.654.0",
+    "pg": "^8.12.0"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.15.5",
+    "tsx": "^4.15.0",
+    "typescript": "^5.5.4"
+  }
+}

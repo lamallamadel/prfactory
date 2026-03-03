@@ -1,0 +1,19 @@
+# Secrets / local env
+.env
+.env.local
+.env.*.local
+
+# Dependencies / build outputs
+node_modules/
+dist/
+.next/
+coverage/
+
+# Logs / temp
+*.log
+tmp/
+.tmp/
+
+# OS/editor
+.DS_Store
+Thumbs.db

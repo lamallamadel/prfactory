@@ -1,0 +1,310 @@
+openapi: 3.0.3
+info:
+  title: Agentic PR Factory API
+  version: "1.0.0"
+servers:
+  - url: http://localhost:8080
+tags:
+  - name: zones
+  - name: intents
+  - name: runs
+  - name: tools
+  - name: audit
+paths:
+  /v1/zones:
+    get:
+      tags: [zones]
+      summary: List zones
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  zones:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Zone"
+    post:
+      tags: [zones]
+      summary: Create zone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ZoneCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+  /v1/intents:
+    post:
+      tags: [intents]
+      summary: Create intent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IntentCreate"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Intent"
+    get:
+      tags: [intents]
+      summary: List intents
+      parameters:
+        - in: query
+          name: repo
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+  /v1/runs:
+    post:
+      tags: [runs]
+      summary: Start a run
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunCreate"
+      responses:
+        "202":
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+    get:
+      tags: [runs]
+      summary: List runs
+      parameters:
+        - in: query
+          name: repo
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+  /v1/runs/{runId}:
+    get:
+      tags: [runs]
+      summary: Get run status
+      parameters:
+        - in: path
+          name: runId
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Run"
+  /v1/tools/invoke:
+    post:
+      tags: [tools]
+      summary: Invoke a tool call (Policy-gated)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ToolInvokeRequest"
+      responses:
+        "200":
+          description: Tool result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ToolInvokeResponse"
+        "403":
+          description: Policy denied
+  /v1/audit/events:
+    get:
+      tags: [audit]
+      summary: Stream/list audit events (JSONL compatible)
+      parameters:
+        - in: query
+          name: runId
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+/v1/runs/{runId}/plan:
+  get:
+    tags: [runs]
+    summary: Get run plan (inputs for worker)
+    parameters:
+      - in: path
+        name: runId
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: OK
+/v1/runs/{runId}/complete:
+  post:
+    tags: [runs]
+    summary: Mark run completed (worker callback)
+    parameters:
+      - in: path
+        name: runId
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: OK
+/v1/runs/{runId}/fail:
+  post:
+    tags: [runs]
+    summary: Mark run failed (worker callback)
+    parameters:
+      - in: path
+        name: runId
+        required: true
+        schema: { type: string }
+    responses:
+      "200":
+        description: OK
+
+  /v1/vcs/open-pr:
+    post:
+      tags: [tools]
+      summary: Open PR/MR (VCS adapter)
+      responses:
+        "200": { description: OK }
+  /v1/vcs/repo-read:
+    post:
+      tags: [tools]
+      summary: RepoRead via clone (VCS adapter)
+      responses:
+        "200": { description: OK }
+  /v1/vcs/comment-pr:
+    post:
+      tags: [tools]
+      summary: Comment PR/MR (VCS adapter)
+      responses:
+        "200": { description: OK }
+  /v1/vcs/repo-write:
+    post:
+      tags: [tools]
+      summary: RepoWrite via clone+patch+push (VCS adapter)
+      responses:
+        "200": { description: OK }
+components:
+  schemas:
+    ZoneCreate:
+      type: object
+      required: [name, policy]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        policy:
+          $ref: "#/components/schemas/ZonePolicy"
+    Zone:
+      type: object
+      required: [id, name, policy, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        description: { type: string }
+        policy: { $ref: "#/components/schemas/ZonePolicy" }
+        createdAt: { type: string, format: date-time }
+    ZonePolicy:
+      type: object
+      properties:
+        identity:
+          type: object
+          properties:
+            sessionTTLMinutes: { type: integer }
+            branchPrefix: { type: string }
+            requireSignedCommits: { type: boolean }
+            requireAttestedRuns: { type: boolean }
+        budgets:
+          type: object
+          properties:
+            maxExecutorMinutes: { type: integer }
+            maxToolCalls: { type: integer }
+            maxIterations: { type: integer }
+            maxCommitsPerPR: { type: integer }
+        tooling:
+          type: object
+          properties:
+            allow:
+              type: array
+              items:
+                type: object
+                properties:
+                  tool: { type: string }
+                  rules: { type: object, additionalProperties: true }
+            deny:
+              type: array
+              items:
+                type: object
+                properties:
+                  tool: { type: string }
+    IntentCreate:
+      type: object
+      required: [repo, ref, zoneId, spec]
+      properties:
+        repo: { type: string }
+        ref: { type: string }
+        zoneId: { type: string }
+        spec:
+          type: object
+          description: Intent spec (stored as JSON; UI/CLI may accept YAML)
+          additionalProperties: true
+    Intent:
+      type: object
+      required: [id, repo, ref, zoneId, spec, createdAt]
+      properties:
+        id: { type: string }
+        repo: { type: string }
+        ref: { type: string }
+        zoneId: { type: string }
+        spec: { type: object, additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+    RunCreate:
+      type: object
+      required: [intentId]
+      properties:
+        intentId: { type: string }
+        dryRun: { type: boolean, default: false }
+    Run:
+      type: object
+      required: [id, intentId, status, createdAt]
+      properties:
+        id: { type: string }
+        intentId: { type: string }
+        status: { type: string, enum: [queued, planning, patching, preflight, opening_pr, completed, failed] }
+        prUrl: { type: string }
+        lastError: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ToolInvokeRequest:
+      type: object
+      required: [runId, tool, input]
+      properties:
+        runId: { type: string }
+        tool: { type: string, enum: [RepoRead, RepoWrite, OpenPR, RunGraph, CommentPR] }
+        input: { type: object, additionalProperties: true }
+    ToolInvokeResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        output: { type: object, additionalProperties: true }
+        deniedReason: { type: string }

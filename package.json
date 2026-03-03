@@ -1,0 +1,16 @@
+{
+  "name": "agentic-pr-factory-v1",
+  "private": true,
+  "packageManager": "pnpm@9.0.0",
+  "scripts": {
+    "dev": "concurrently -n ORCH,POLICY,EXEC,VCS,WORKER,UI \"pnpm --filter @prf/orchestrator dev\" \"pnpm --filter @prf/policy-gate dev\" \"pnpm --filter @prf/executor-adapter dev\" \"pnpm --filter @prf/vcs-adapter dev\" \"pnpm --filter @prf/worker dev\" \"pnpm --filter @prf/control-plane dev\" \"pnpm --filter @prf/ui dev\"",
+    "cli": "pnpm --filter @prf/cli start",
+    "ui": "pnpm --filter @prf/ui dev",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "build": "pnpm -r build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RepoRead",
+  "type": "object",
+  "properties": {
+    "repo": {
+      "type": "string"
+    },
+    "ref": {
+      "type": "string"
+    },
+    "op": {
+      "type": "string",
+      "enum": [
+        "listFiles",
+        "readFile",
+        "search",
+        "getTree",
+        "getDiff"
+      ]
+    },
+    "path": {
+      "type": "string"
+    },
+    "pattern": {
+      "type": "string"
+    },
+    "maxBytes": {
+      "type": "integer",
+      "maximum": 200000
+    }
+  },
+  "required": [
+    "repo",
+    "ref",
+    "op"
+  ],
+  "additionalProperties": false
+}
