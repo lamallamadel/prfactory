@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if git diff --cached --name-only | rg -q '^\.env$'; then
+  echo "Blocked: .env must not be committed"
+  exit 1
+fi
+
+if [ -f scripts/smoke/saas-core.sh ]; then
+  bash -n scripts/smoke/saas-core.sh
+fi

@@ -1,0 +1,31 @@
+name: smoke-core
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Boot core profile
+        run: |
+          cd infra
+          docker compose --profile core up -d --build
+      - name: Run smoke inside compose network
+        run: |
+          cd infra
+          docker compose --profile core exec -T control-plane sh -lc 'apk add --no-cache bash >/dev/null && CP_URL=http://control-plane:8090 ORCH_URL=http://orchestrator:8080 POLICY_URL=http://policy-gate:8081 VCS_URL=http://vcs-adapter:8082 EXEC_URL=http://executor-adapter:8083 bash /app/scripts/smoke/saas-core.sh'
+      - name: Dump logs on failure
+        if: failure()
+        run: |
+          cd infra
+          docker compose --profile core logs --no-color > compose.log || true
+          tail -n 400 compose.log || true
+      - name: Teardown
+        if: always()
+        run: |
+          cd infra
+          docker compose --profile core down -v --remove-orphans || true
