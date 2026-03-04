@@ -3,6 +3,8 @@
 ## Objective
 Replace GitLab runner compute with PRF (zero YAML changes), while preserving GitLab UX: job statuses, logs, artifacts, cache.
 
+Execution plan reference: `docs/spec/v51-execution-plan.md`
+
 ## 1) GitLab Job Coverage
 - [ ] `script` array execution
 - [ ] `variables` applied
