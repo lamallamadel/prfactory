@@ -24,7 +24,7 @@ function providerFromRepoHint(repo: string): "github" | "gitlab" {
   return (process.env.PRF_DEFAULT_PROVIDER === "gitlab") ? "gitlab" : "github";
 }
 
-function commandFor(profile: string, targets: string[]) {
+function commandFor(profile: string, targets: string[]): string {
   // Minimal profile command map (V2.2)
   const t = new Set(targets);
 
@@ -100,6 +100,9 @@ export async function runGraphK8s(input: RunGraphInput) {
   const provider = providerFromRepoHint(input.repo);
   const repoUrl = repoHttps(provider, input.repo);
   const tokenEnv = provider === "gitlab" ? "PRF_GITLAB_TOKEN" : "PRF_GITHUB_TOKEN";
+  const oidcMode = (process.env.PRF_K8S_OIDC_MODE ?? "false").toLowerCase() === "true";
+  const tokenSecret = process.env.PRF_K8S_TOKEN_SECRET;
+  const envFrom = tokenSecret ? [{ secretRef: { name: tokenSecret } }] : undefined;
 
   const cachePvc = process.env.PRF_K8S_CACHE_PVC;
   const volumes: any[] = [{ name: "work", emptyDir: {} }];
@@ -125,9 +128,6 @@ export async function runGraphK8s(input: RunGraphInput) {
   const profile = input.profile ?? "auto";
   const mainCmd = commandFor(profile, input.targets ?? []);
   // cache envs
-  const oidcMode = (process.env.PRF_K8S_OIDC_MODE ?? "false").toLowerCase() === "true";
-  const tokenSecret = process.env.PRF_K8S_TOKEN_SECRET;
-  const envFrom = tokenSecret ? [{ secretRef: { name: tokenSecret } }] : undefined;
 
   const env: any[] = [
     { name: "CI", value: "true" },

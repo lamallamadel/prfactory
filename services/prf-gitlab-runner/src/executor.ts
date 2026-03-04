@@ -11,11 +11,18 @@ export async function runOnPrfExecutor(params: {
   executorUrl: string;
   tenantId: string;
   jobId: number;
+  gitlabUrl: string;
+  jobToken: string;
+  dependencyJobIds?: number[];
   repoUrl: string;
   ref: string;
   image?: string | null;
   script: string[];
   env: Record<string, string>;
+  services?: Array<{ name?: string; alias?: string } | string>;
+  retry?: { max?: number; when?: string[] | string };
+  artifacts?: Array<{ paths?: string[]; when?: "on_success" | "on_failure" | "always"; expire_in?: string }>;
+  cache?: { key: string; paths: string[]; policy?: "pull-push" | "pull" | "push"; archiveBase64?: string | null } | null;
   timeoutMinutes?: number;
   capabilityToken?: string | null; // optional future use
 }) {
@@ -25,11 +32,18 @@ export async function runOnPrfExecutor(params: {
     headers: { "Content-Type": "application/json", "x-tenant-id": params.tenantId },
     body: JSON.stringify({
       jobId: params.jobId,
+      gitlabUrl: params.gitlabUrl,
+      jobToken: params.jobToken,
+      dependencyJobIds: params.dependencyJobIds ?? [],
       repoUrl: params.repoUrl,
       ref: params.ref,
       image: params.image ?? null,
       script: params.script,
       env: params.env,
+      services: params.services ?? [],
+      retry: params.retry ?? null,
+      artifacts: params.artifacts ?? [],
+      cache: params.cache ?? null,
       timeoutMinutes: params.timeoutMinutes ?? 60
     })
   });

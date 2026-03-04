@@ -27,7 +27,8 @@ export async function runGraphDagger(input: RunGraphInput) {
    *
    * For production: implement git clone into container with token + ref checkout.
    */
-  const client = await connect({ LogOutput: process.stdout });
+  const connectAny = connect as unknown as (opts?: unknown) => Promise<any>;
+  const client = await connectAny({ LogOutput: process.stdout });
   try {
     const runHash = crypto.createHash("sha256").update(JSON.stringify(input)).digest("hex");
     const src = client.host().directory("."); // developer mode; replace with git clone for server mode
@@ -56,6 +57,6 @@ const cmd = cmdParts.join(" && ");
 
     return { ok: true, backend: "dagger", runHash, exitCode: 0, artifacts: [{ name: "logs", sha256: runHash.slice(0,32) }] };
   } finally {
-    await client.close();
+    if (typeof client?.close === "function") await client.close();
   }
 }

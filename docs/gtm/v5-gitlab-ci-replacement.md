@@ -19,5 +19,8 @@ Replace GitLab runner compute first (no YAML changes). GitLab stays the orchestr
 
 ## Notes
 - V5 supports basic script execution (`script` array), env variables, ref checkout.
-- Artifacts upload is not yet implemented (V5.1 target).
-- For enterprise: replace kubectl-based job launch with Kubernetes API client and add cache/artifacts.
+- V5.1 now includes baseline artifact handling:
+  - dependency artifact download (`jobs/:id/artifacts`) before script execution
+  - artifact archive upload to GitLab job with retention (`expire_in`)
+  - configurable default retention via `PRF_RUNNER_ARTIFACT_EXPIRE_IN`
+- For enterprise hardening: add S3/MinIO cache backend, stricter corruption safeguards, and Kubernetes API-native execution path.
